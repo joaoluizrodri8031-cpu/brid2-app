@@ -192,6 +192,32 @@ td:first-child,th:first-child{color:var(--muted)}
 .dot{width:8px;height:8px;border-radius:99px;border:0;padding:0;background:rgba(255,255,255,.22);transition:all .3s}
 .dot.on{width:26px;background:var(--teal)}
 .car-clients{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 24px 48px}
+
+/* agente SWOT */
+.q-f{background:linear-gradient(150deg,rgba(108,195,181,.16),rgba(255,255,255,.02))}
+.q-fr{background:linear-gradient(150deg,rgba(240,150,150,.13),rgba(255,255,255,.02))}
+.q-o{background:linear-gradient(150deg,rgba(124,196,224,.14),rgba(255,255,255,.02))}
+.q-a{background:linear-gradient(150deg,rgba(240,180,138,.14),rgba(255,255,255,.02))}
+.sw-hint{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;margin-bottom:14px;justify-content:center;text-align:center}
+.sw-hint svg{color:var(--teal);flex:none}
+.sw-load{display:flex;align-items:center;gap:18px;border-radius:16px;padding:26px}
+.spin{width:34px;height:34px;border-radius:50%;border:3px solid rgba(108,195,181,.2);border-top-color:var(--teal);animation:sp 1s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.sw-lead{border-color:rgba(108,195,181,.3);background:linear-gradient(150deg,rgba(108,195,181,.12),rgba(255,255,255,.02))}
+.sw-item{padding:12px 0;border-top:1px solid rgba(255,255,255,.08)}
+.sw-item:first-of-type{border-top:0;padding-top:0}
+.sw-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.sw-id{font-weight:800;font-size:12px}
+.sw-t{font-weight:700;font-size:14px;color:var(--text);flex:1;min-width:0}
+.sw-d{color:var(--muted);font-size:13px;line-height:1.55;margin-top:5px}
+.sw-cruza{font-size:11.5px;font-weight:700;color:var(--teal);border:1px solid rgba(108,195,181,.35);border-radius:99px;padding:2px 8px;white-space:nowrap}
+.imp{font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;text-transform:uppercase;letter-spacing:.04em}
+.imp-alto{background:rgba(108,195,181,.2);color:#9AE5D6}.imp-medio{background:rgba(255,255,255,.08);color:#CFE2DE}.imp-baixo{background:rgba(255,255,255,.04);color:var(--dim)}
+.att{display:inline-flex;align-self:flex-start;align-items:center;gap:8px;background:rgba(108,195,181,.1);border:1px solid rgba(108,195,181,.3);border-radius:10px;padding:6px 8px 6px 10px;font-size:13px}
+.att button{background:none;border:0;color:var(--muted);font-size:18px;line-height:1;padding:0 4px}
+.ov{position:fixed;inset:0;z-index:40;background:rgba(2,6,8,.6);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:24px}
+.md{width:min(520px,100%);border-radius:22px;padding:28px;display:flex;flex-direction:column;gap:16px;cursor:default}
+select.f{appearance:auto}
 </style>
 </head>
 <body>
@@ -202,6 +228,7 @@ td:first-child,th:first-child{color:var(--muted)}
 </div>
 <div id="app"></div>
 
+<script src="js/agente-swot.js"></script>
 <script>
 const LOGO = 'assets/brid2-logo.png';
 const I = {
@@ -240,7 +267,12 @@ const OBJS = ['Vender mais','Gerar leads','Reconhecimento de marca','Engajamento
 
 function load(){ try{ return JSON.parse(localStorage.getItem('brid2.clients')||'[]'); }catch(e){ return []; } }
 function persist(){ try{ localStorage.setItem('brid2.clients', JSON.stringify(S.clients)); localStorage.setItem('brid2.active', String(S.active)); }catch(e){} }
-const S = { clients:load(), active:-1, step:0, form:{...EMPTY}, editing:-1, err:false, comp:'', link:'', toast:'', idx:0 };
+const S = { clients:load(), active:-1, step:0, form:{...EMPTY}, editing:-1, err:false, comp:'', link:'', toast:'', idx:0, brief:null, prompt:'', sw:null, modal:false, busy:false };
+const MODELS = [['claude-opus-5-5','Claude Opus 5.5 — análise mais profunda'],['claude-sonnet-5-5','Claude Sonnet 5.5 — equilíbrio'],['claude-haiku-5-5','Claude Haiku 5.5 — mais rápido']];
+function cfg(){ try{ return { key: localStorage.getItem('brid2.apikey')||'', model: localStorage.getItem('brid2.model')||'claude-opus-5-5' }; }catch(e){ return {key:'',model:'claude-opus-5-5'}; } }
+function swKey(){ const c = S.clients[S.active]; return 'brid2.swot.' + (c ? c.nome : '_sem_cliente'); }
+function loadSw(){ try{ const v = localStorage.getItem(swKey()); return v ? JSON.parse(v) : null; }catch(e){ return null; } }
+function saveSw(v){ try{ localStorage.setItem(swKey(), JSON.stringify(v)); }catch(e){} }
 try{ const a = parseInt(localStorage.getItem('brid2.active'),10); if(!isNaN(a) && S.clients[a]) S.active = a; }catch(e){}
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -384,11 +416,7 @@ function toolView(k){
   const navItem = key => `<button class="item ${key===k?'on':''}" data-go="ferramenta/${key}">${I[key].replace('width="22" height="22"','width="17" height="17"')}${TOOLS[key].t}</button>`;
   const cl = S.clients.map((x,i)=>`<button class="item ${i===S.active?'on':''}" data-act="pick" data-i="${i}"><span class="ini sm">${esc(ini(x.nome))}</span>${esc(x.nome)}</button>`).join('');
   let area = '';
-  if(k==='swot') area = `<div class="grid2">
-    <div class="box glass-soft" style="background:linear-gradient(150deg,rgba(108,195,181,.16),rgba(255,255,255,.02))"><b style="color:#86DCCD">Forças</b><span>Pontos internos positivos do cliente</span></div>
-    <div class="box glass-soft" style="background:linear-gradient(150deg,rgba(240,150,150,.13),rgba(255,255,255,.02))"><b style="color:#F4B0B0">Fraquezas</b><span>Pontos internos a melhorar</span></div>
-    <div class="box glass-soft" style="background:linear-gradient(150deg,rgba(124,196,224,.14),rgba(255,255,255,.02))"><b style="color:#9AD3EA">Oportunidades</b><span>Fatores externos a aproveitar</span></div>
-    <div class="box glass-soft" style="background:linear-gradient(150deg,rgba(240,180,138,.14),rgba(255,255,255,.02))"><b style="color:#F3C29E">Ameaças</b><span>Fatores externos de risco</span></div></div>`;
+  if(k==='swot') area = swotArea(c);
   if(k==='conc'){
     const list = (c&&c.concorrentes?c.concorrentes.split(/\n|,/).map(x=>x.trim()).filter(Boolean):[]).map(u=>{const m=u.match(/instagram\.com\/([^\/?#\s]+)/i);return {h:m?'@'+m[1]:(u[0]==='@'?u:'@'+u),u};});
     area = `<div style="display:flex;flex-direction:column;gap:14px">
@@ -415,7 +443,7 @@ function toolView(k){
       <button class="item" style="margin-top:auto" data-go="">${I.back}Voltar ao início</button>
     </aside>
     <main class="main glass">
-      <div class="main-top"><span class="glass-soft pill" style="padding:8px 14px;font-weight:600;font-size:13px">${T.t}</span><div style="display:flex;gap:8px"><button class="btn" style="font-size:13px;padding:8px 12px">Configurações</button><button class="btn" style="font-size:13px;padding:8px 12px">Exportar</button></div></div>
+      <div class="main-top"><span class="glass-soft pill" style="padding:8px 14px;font-weight:600;font-size:13px">${T.t}</span><div style="display:flex;gap:8px"><button class="btn" style="font-size:13px;padding:8px 12px" data-act="settings">Configurações</button><button class="btn" style="font-size:13px;padding:8px 12px" data-act="export">Exportar</button></div></div>
       ${c?`<div class="ctx ok"><span style="color:var(--teal)">${I.check}</span><b>Contexto carregado: ${esc(c.nome)}</b><span style="color:var(--muted)">Segmento: ${v('segmento')} · Tom: ${v('tom')} · Objetivo: ${v('objetivo')}</span><button class="btn-ghost" style="margin-left:auto;border:0;background:none;color:var(--teal);font-weight:600;font-size:13px" data-act="edit">Editar cadastro</button></div>`
         :`<div class="ctx warn">Nenhum cliente selecionado — as ferramentas funcionam melhor com o cadastro completo do cliente.<button class="btn btn-primary" style="margin-left:auto;padding:8px 12px;font-size:13px" data-act="new">Cadastrar cliente</button></div>`}
       <div class="stage">
@@ -424,19 +452,75 @@ function toolView(k){
         <div class="wrap chips">${T.c.map(x=>`<button class="chip">${x}</button>`).join('')}</div>
         <div class="composer glass">
           <label for="brief" class="sr">Pedido para a ferramenta</label>
-          <textarea id="brief" rows="2" placeholder="Descreva o que você precisa — os dados do cliente já estão carregados…"></textarea>
-          <div class="foot"><div style="display:flex;gap:6px"><button class="btn-ghost btn" style="font-size:13px;padding:6px 10px">${I.clip}Anexar arquivo</button><button class="btn-ghost btn" style="font-size:13px;padding:6px 10px">Opções</button></div><button class="btn btn-primary" data-act="gen">Gerar</button></div>
+          ${k==='swot'&&S.brief?`<div class="att"><span style="color:var(--teal)">${I.clip}</span><span>${esc(S.brief.nome)}</span><button aria-label="Remover briefing" data-act="rmbrief">×</button></div>`:''}
+          <textarea id="brief" rows="2" placeholder="${k==='swot'?'Observações para o estrategista (opcional) — ex.: foco no Instagram, lançamento em março…':'Descreva o que você precisa — os dados do cliente já estão carregados…'}">${esc(S.prompt)}</textarea>
+          <div class="foot"><div style="display:flex;gap:6px"><label class="btn-ghost btn" style="font-size:13px;padding:6px 10px">${I.clip}${k==='swot'?'Anexar briefing':'Anexar arquivo'}<input type="file" class="sr" data-brief-file accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg,.webp"></label><button class="btn-ghost btn" style="font-size:13px;padding:6px 10px" data-act="settings">Opções</button></div><button class="btn btn-primary" data-act="gen" ${S.busy?'disabled style="opacity:.6"':''}>${k==='swot'?(S.busy?'Analisando…':'Gerar análise'):'Gerar'}</button></div>
         </div>
       </div>
     </main>
   </div>`;
 }
 
+
+const EMPTY_SWOT = `<div class="grid2">
+    <div class="box glass-soft q-f"><b style="color:#86DCCD">Forças</b><span>Pontos internos positivos do cliente</span></div>
+    <div class="box glass-soft q-fr"><b style="color:#F4B0B0">Fraquezas</b><span>Pontos internos a melhorar</span></div>
+    <div class="box glass-soft q-o"><b style="color:#9AD3EA">Oportunidades</b><span>Fatores externos a aproveitar</span></div>
+    <div class="box glass-soft q-a"><b style="color:#F3C29E">Ameaças</b><span>Fatores externos de risco</span></div></div>`;
+function swotArea(c){
+  if(S.busy) return `<div class="glass-soft sw-load"><div class="spin"></div><div><b id="sw-step">Lendo o briefing…</b><div style="color:var(--muted);font-size:13px;margin-top:4px">O estrategista está analisando ${c?esc(c.nome):'o material'} em detalhe. Isso leva de 30 segundos a 2 minutos.</div></div></div>`;
+  const sw = S.sw;
+  if(sw && sw.erro) return `<div class="err" style="margin-bottom:14px">${esc(sw.erro)}</div>${EMPTY_SWOT}`;
+  if(!sw || !sw.r) return `<div class="sw-hint">${I.up.replace('width="26" height="26"','width="18" height="18"')}Anexe o briefing do cliente abaixo (PDF, Word, texto ou imagem) e clique em <b>Gerar análise</b>. O agente também usa o cadastro do cliente.</div>${EMPTY_SWOT}`;
+  const r = sw.r;
+  const q = (t,p,cls,col,arr) => `<div class="box glass-soft ${cls}"><b style="color:${col};font-size:15px;margin-bottom:12px">${t}</b>${(arr||[]).map((x,i)=>`<div class="sw-item"><div class="sw-h"><span class="sw-id" style="color:${col}">${p}${i+1}</span><span class="sw-t">${esc(x.titulo)}</span><span class="imp imp-${esc((x.impacto||'').normalize('NFD').replace(/[^a-z]/gi,''))}">${esc(x.impacto)}</span></div><div class="sw-d">${esc(x.detalhe)}</div></div>`).join('')}</div>`;
+  const e = (t,sub,arr) => `<div class="box glass-soft"><b style="margin-bottom:2px">${t}</b><div style="color:var(--dim);font-size:12px;margin-bottom:12px">${sub}</div>${(arr||[]).map(x=>`<div class="sw-item"><div class="sw-h"><span class="sw-t">${esc(x.estrategia)}</span><span class="sw-cruza">${esc(x.cruza)}</span></div><div class="sw-d">${esc(x.detalhe)}</div></div>`).join('')}</div>`;
+  const m = (MODELS.find(x=>x[0]===sw.model)||[sw.model,sw.model])[1].split(' — ')[0];
+  return `<div style="display:flex;flex-direction:column;gap:14px">
+    <div class="box glass-soft sw-lead"><b style="color:var(--teal);font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px">Leitura estratégica</b><div style="font-size:15px;line-height:1.6;color:var(--text)">${esc(r.leitura_estrategica)}</div><div style="color:var(--dim);font-size:12px;margin-top:12px">${esc(sw.briefNome?('Briefing: '+sw.briefNome+' · '):'')}${esc(m)} · ${esc(new Date(sw.em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))}</div></div>
+    <div class="grid2">${q('Forças','F','q-f','#86DCCD',r.forcas)}${q('Fraquezas','FR','q-fr','#F4B0B0',r.fraquezas)}${q('Oportunidades','O','q-o','#9AD3EA',r.oportunidades)}${q('Ameaças','A','q-a','#F3C29E',r.ameacas)}</div>
+    <h3 style="margin:10px 0 0;font-size:18px">Matriz cruzada (TOWS)</h3>
+    <div class="grid2">${e('FO — Ofensiva','Forças para aproveitar oportunidades',r.tows&&r.tows.fo)}${e('FA — Confronto','Forças para reduzir ameaças',r.tows&&r.tows.fa)}${e('FrO — Reforço','Corrigir fraquezas aproveitando oportunidades',r.tows&&r.tows.fro)}${e('FrA — Defesa','Minimizar fraquezas e se proteger das ameaças',r.tows&&r.tows.fra)}</div>
+  </div>`;
+}
+function modal(){
+  const c = cfg();
+  return `<div class="ov" data-act="closemodal"><div class="md glass" role="dialog" aria-modal="true" aria-labelledby="mdt">
+    <h2 id="mdt" style="margin:0;font-size:20px">Configurações da IA</h2>
+    <p style="margin:0;color:var(--muted);line-height:1.5">Os agentes usam a API da Anthropic. Crie uma chave em <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> e cole aqui. Ela fica salva só neste navegador e é enviada apenas para a Anthropic.</p>
+    <label class="lb">Chave de API<input class="f" id="cfg-key" type="password" autocomplete="off" placeholder="sk-ant-…" value="${esc(c.key)}"></label>
+    <label class="lb">Modelo<select class="f" id="cfg-model">${MODELS.map(m=>`<option value="${m[0]}" ${m[0]===c.model?'selected':''}>${m[1]}</option>`).join('')}</select></label>
+    <div style="display:flex;justify-content:space-between;gap:10px;margin-top:6px"><button class="btn" data-act="clearkey">Apagar chave</button><div style="display:flex;gap:10px"><button class="btn" data-act="closemodal">Cancelar</button><button class="btn btn-primary" data-act="savecfg">Salvar</button></div></div>
+  </div></div>`;
+}
+const STEPS_SW = ['Lendo o briefing…','Cruzando com o cadastro do cliente…','Separando fatores internos e externos…','Avaliando impacto de cada ponto…','Montando a matriz cruzada (TOWS)…','Revisando a análise…'];
+let stepT=null;
+async function runSwot(){
+  const c = cfg();
+  if(!c.key){ S.modal=true; toast('Cole sua chave de API para rodar o agente'); return; }
+  if(!S.brief && !S.prompt.trim() && !cur()){ toast('Anexe o briefing ou cadastre o cliente primeiro'); return; }
+  S.busy=true; S.sw={k:swKey()}; render();
+  let i=0; stepT=setInterval(()=>{ i=Math.min(i+1,STEPS_SW.length-1); const el=document.getElementById('sw-step'); if(el) el.textContent=STEPS_SW[i]; }, 7000);
+  try{
+    const r = await AgenteSWOT.rodar({ chave:c.key, modelo:c.model, cliente:cur(), briefing:S.brief, pedido:S.prompt });
+    S.sw = { r, em:Date.now(), model:c.model, briefNome:S.brief?S.brief.nome:'' }; saveSw(S.sw); S.sw.k=swKey(); toast('Análise SWOT pronta');
+  }catch(err){ S.sw = { k:swKey(), erro: (err && err.message && /fetch/i.test(err.message)) ? 'Não foi possível falar com a API. Verifique sua conexão.' : (err.message||'Erro inesperado.') }; }
+  clearInterval(stepT); S.busy=false; render();
+}
+function exportSwot(){
+  if(!S.sw || !S.sw.r){ toast('Gere uma análise antes de exportar'); return; }
+  const nome = cur() ? cur().nome : 'cliente';
+  const blob = new Blob([AgenteSWOT.markdown(S.sw.r, nome)], {type:'text/markdown'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'SWOT - ' + nome.replace(/[^\w\s-]/g,'') + '.md'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+}
+
 function render(){
   const r = route(); let html;
+  if(r.page==='ferramenta' && (r.tool||'swot')==='swot' && !S.busy && (!S.sw || S.sw.k!==swKey())){ const v=loadSw(); S.sw = v ? {...v, k:swKey()} : {k:swKey()}; }
   if(r.page==='cadastro') html = form();
   else if(r.page==='ferramenta') html = toolView(TOOLS[r.tool]?r.tool:'swot');
   else html = home();
+  if(S.modal) html += modal();
   if(S.toast) html += `<div class="toast glass"><span style="color:var(--teal)">${I.check}</span>${esc(S.toast)}</div>`;
   document.getElementById('app').innerHTML = html;
   if(r.page!=='cadastro' && r.page!=='ferramenta'){ const t=document.querySelector('.car-track'); if(t){ t.classList.add('still'); layoutCarousel(); requestAnimationFrame(()=>requestAnimationFrame(()=>t.classList.remove('still'))); } if(!autoT) startAuto(); }
@@ -449,8 +533,14 @@ function toast(t){ S.toast=t; clearTimeout(toastT); toastT=setTimeout(()=>{S.toa
 document.addEventListener('input', e => {
   const k = e.target.dataset.f; if(k){ S.form[k]=e.target.value; if(S.err && k==='nome'){S.err=false;} }
   if(e.target.id==='ig') S.link = e.target.value;
+  if(e.target.id==='brief') S.prompt = e.target.value;
 });
-document.addEventListener('change', e => {
+document.addEventListener('change', async e => {
+  if(e.target.hasAttribute('data-brief-file') && e.target.files[0]){
+    try{ S.brief = await AgenteSWOT.lerArquivo(e.target.files[0]); toast('Briefing anexado: '+S.brief.nome); }
+    catch(err){ S.brief=null; toast(err.message); }
+    render(); return;
+  }
   if(e.target.hasAttribute('data-file') && e.target.files[0]){ S.form.briefing = e.target.files[0].name; const el=document.getElementById('bf'); if(el) el.textContent = 'Anexado: '+S.form.briefing; }
 });
 document.addEventListener('click', e => {
@@ -475,9 +565,15 @@ document.addEventListener('click', e => {
     S.active=S.editing; S.comp=''; S.link=''; persist(); toast('Cliente salvo: '+S.form.nome); go('ferramenta/swot'); window.scrollTo(0,0);
   }
   if(a==='open'){ S.active=+b.dataset.i; S.comp=''; S.link=''; persist(); go('ferramenta/swot'); }
-  if(a==='pick'){ S.active=+b.dataset.i; S.comp=''; S.link=''; persist(); render(); }
+  if(a==='pick'){ S.active=+b.dataset.i; S.comp=''; S.link=''; S.sw=null; S.brief=null; persist(); render(); }
   if(a==='compare'){ const m=(S.link||'').match(/instagram\.com\/([^\/?#\s]+)/i); S.comp = m?'@'+m[1]:S.link.trim(); render(); }
-  if(a==='gen'){ toast('Protótipo: a geração será conectada à IA na próxima fase'); render(); }
+  if(a==='gen'){ if(route().page==='ferramenta' && (route().tool||'swot')==='swot'){ if(!S.busy) runSwot(); } else { toast('Esta ferramenta será conectada à IA na próxima fase'); render(); } }
+  if(a==='settings'){ S.modal=true; render(); }
+  if(a==='closemodal'){ if(e.target===b){ S.modal=false; render(); } }
+  if(a==='savecfg'){ try{ localStorage.setItem('brid2.apikey', document.getElementById('cfg-key').value.trim()); localStorage.setItem('brid2.model', document.getElementById('cfg-model').value); }catch(err){} S.modal=false; toast('Configurações salvas'); render(); }
+  if(a==='clearkey'){ try{ localStorage.removeItem('brid2.apikey'); }catch(err){} document.getElementById('cfg-key').value=''; toast('Chave apagada deste navegador'); }
+  if(a==='rmbrief'){ S.brief=null; render(); }
+  if(a==='export'){ exportSwot(); }
 });
 window.addEventListener('hashchange', render);
 document.addEventListener('keydown', e => { if(!document.querySelector('.car-track') || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
