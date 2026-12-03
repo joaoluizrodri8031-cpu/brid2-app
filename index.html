@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brid2 — Central da agência</title>
+<link rel="icon" href="assets/brid2-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#050B0D; --teal:#6CC3B5; --teal-2:#3E9C90; --petrol:#0E3B40; --mint:#E3F5EE;
+  --text:#EAF6F2; --muted:#9BB5B1; --dim:#7F9A97;
+  --glass:rgba(255,255,255,.045); --glass-2:rgba(255,255,255,.07); --stroke:rgba(255,255,255,.10); --stroke-2:rgba(255,255,255,.16);
+  --blur:blur(26px) saturate(140%);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer;color:inherit}
+input,textarea{font-family:inherit}
+a{color:var(--teal)}
+
+/* fundo: brilhos desfocados */
+.bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.blob{position:absolute;border-radius:50%;filter:blur(110px);opacity:.55}
+.b1{width:620px;height:620px;background:#1E7C72;top:-180px;left:-120px}
+.b2{width:520px;height:520px;background:#0E3B40;top:30%;right:-140px;opacity:.9}
+.b3{width:420px;height:420px;background:#6CC3B5;bottom:-200px;left:30%;opacity:.25}
+.b4{width:300px;height:300px;background:#2B6F9A;top:45%;left:-80px;opacity:.25}
+.grain{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1px);background-size:3px 3px;opacity:.35}
+.dots i{position:absolute;width:3px;height:3px;border-radius:50%;background:#CFF3EA;opacity:.35}
+
+#app{position:relative;z-index:1;min-height:100vh}
+
+/* glass */
+.glass{background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.025));backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--stroke);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 20px 60px rgba(0,0,0,.35)}
+.glass-soft{background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--stroke)}
+.pill{border-radius:999px}
+
+/* botões */
+.btn{border:1px solid var(--stroke-2);background:var(--glass-2);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:8px;transition:all .2s}
+.btn:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25)}
+.btn-primary{border:1px solid rgba(160,240,225,.55);background:linear-gradient(180deg,#86DCCD,#55B3A5);color:#052A27;box-shadow:0 0 0 1px rgba(108,195,181,.15),0 10px 30px rgba(108,195,181,.35),inset 0 1px 0 rgba(255,255,255,.5)}
+.btn-primary:hover{filter:brightness(1.06);background:linear-gradient(180deg,#95E4D6,#5FBDAF)}
+.btn-ghost{background:transparent;border:1px solid transparent;color:var(--muted)}
+.btn-ghost:hover{background:rgba(255,255,255,.06);color:var(--text)}
+.btn-lg{padding:16px 26px;font-size:16px;border-radius:14px}
+
+/* layout home */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 40px;position:sticky;top:0;z-index:5}
+.top .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:10px 14px 10px 22px;border-radius:18px}
+.logo-sm{height:28px;width:auto;clip-path:inset(0 0 38% 0);margin-bottom:-11px;display:block}
+.nav{display:flex;gap:4px}
+.nav button{background:transparent;border:0;color:var(--muted);padding:9px 14px;border-radius:10px;font-size:14px}
+.nav button.on{background:rgba(255,255,255,.08);color:var(--text);font-weight:600}
+.nav button:hover{color:var(--text)}
+.avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#86DCCD,#2E8478);color:#052A27;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px;border:1px solid rgba(255,255,255,.3)}
+
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:56px 24px 48px;gap:18px}
+.hero img{width:min(460px,80%);filter:drop-shadow(0 0 40px rgba(108,195,181,.25))}
+.hero p{margin:6px 0 0;color:var(--muted);font-size:17px;max-width:600px;line-height:1.55}
+.hero .ctas{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+
+.sec{padding:0 0 36px 40px}
+.sec h2{margin:0 0 14px;font-size:19px;font-weight:700;display:flex;align-items:center;gap:10px}
+.sec h2 small{font-size:12px;color:var(--dim);font-weight:500}
+.row{display:flex;gap:18px;overflow-x:auto;padding:6px 40px 18px 2px;scroll-snap-type:x proximity}
+.row::-webkit-scrollbar{height:6px}.row::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:3px}
+
+.tile{flex:0 0 300px;height:186px;scroll-snap-align:start;text-align:left;border-radius:20px;padding:20px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;border:1px solid var(--stroke);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);transition:transform .25s,box-shadow .25s,border-color .25s;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 16px 40px rgba(0,0,0,.3)}
+.tile:hover{transform:translateY(-4px);border-color:rgba(255,255,255,.28)}
+.tile::after{content:"";position:absolute;width:180px;height:180px;border-radius:50%;right:-60px;bottom:-80px;filter:blur(40px);opacity:.55;background:var(--glow,#6CC3B5);transition:opacity .25s}
+.tile:hover::after{opacity:.85}
+.tile .ic{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:var(--glow)}
+.tile h3{margin:0;font-size:17px;font-weight:700;position:relative;z-index:1}
+.tile p{margin:5px 0 0;color:var(--muted);line-height:1.45;position:relative;z-index:1;font-size:13.5px}
+.t-teal{--glow:#6CC3B5;background:linear-gradient(150deg,rgba(108,195,181,.20),rgba(255,255,255,.03))}
+.t-blue{--glow:#7CC4E0;background:linear-gradient(150deg,rgba(124,196,224,.18),rgba(255,255,255,.03))}
+.t-indigo{--glow:#A9B8F0;background:linear-gradient(150deg,rgba(169,184,240,.16),rgba(255,255,255,.03))}
+.t-green{--glow:#8FD9B0;background:linear-gradient(150deg,rgba(143,217,176,.17),rgba(255,255,255,.03))}
+.t-amber{--glow:#F0B48A;background:linear-gradient(150deg,rgba(240,180,138,.17),rgba(255,255,255,.03))}
+.tile.soon{background:rgba(255,255,255,.02);border-style:dashed;cursor:default;box-shadow:none}
+.tile.soon::after{display:none}
+.tile.soon:hover{transform:none}
+.tag{align-self:flex-start;font-size:11.5px;font-weight:600;color:var(--muted);border:1px solid var(--stroke-2);border-radius:999px;padding:4px 10px;background:rgba(255,255,255,.04)}
+
+.client-tile{flex:0 0 240px;height:156px;border-radius:20px;padding:18px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;transition:all .25s}
+.client-tile:hover{transform:translateY(-4px);border-color:rgba(255,255,255,.28)}
+.client-new{flex:0 0 240px;height:156px;border-radius:20px;border:1px dashed rgba(108,195,181,.5);background:rgba(108,195,181,.06);color:var(--teal);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:15px;font-weight:600;transition:all .25s}
+.client-new:hover{background:rgba(108,195,181,.12);transform:translateY(-4px)}
+.ini{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,rgba(108,195,181,.5),rgba(14,59,64,.8));border:1px solid rgba(255,255,255,.2);color:var(--mint);font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.ini.sm{width:26px;height:26px;font-size:10.5px}
+
+/* workspace */
+.ws{display:flex;gap:16px;padding:16px;min-height:100vh}
+.side{width:272px;flex:none;border-radius:22px;padding:20px 14px;display:flex;flex-direction:column;gap:22px;position:sticky;top:16px;height:calc(100vh - 32px);overflow:auto}
+.side .label{font-size:11.5px;color:var(--dim);padding:0 8px 6px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.side .item{width:100%;background:transparent;border:1px solid transparent;text-align:left;padding:10px 12px;border-radius:12px;font-size:14px;color:var(--muted);display:flex;align-items:center;gap:10px;transition:all .15s}
+.side .item:hover{background:rgba(255,255,255,.06);color:var(--text)}
+.side .item.on{background:linear-gradient(90deg,rgba(108,195,181,.20),rgba(255,255,255,.05));border-color:rgba(108,195,181,.35);color:var(--text);font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.side .item svg{flex:none;opacity:.9}
+.main{flex:1;min-width:0;border-radius:22px;display:flex;flex-direction:column}
+.main-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 20px}
+.ctx{margin:0 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-radius:14px;padding:12px 16px;font-size:13px}
+.ctx.ok{background:linear-gradient(90deg,rgba(108,195,181,.16),rgba(108,195,181,.04));border:1px solid rgba(108,195,181,.3)}
+.ctx.warn{background:linear-gradient(90deg,rgba(232,217,168,.12),rgba(232,217,168,.03));border:1px solid rgba(232,217,168,.3);color:#EADFB8}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;padding:28px 24px 28px;gap:24px}
+.orb{width:68px;height:68px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#E3F5EE 0%,#86DCCD 18%,#2E8478 52%,#0E3B40 100%);box-shadow:0 0 50px rgba(108,195,181,.55),inset 0 -6px 14px rgba(0,0,0,.35);animation:float 5s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-6px)}}
+.stage h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.01em}
+.stage .desc{margin:0;color:var(--muted);max-width:540px;line-height:1.55;text-align:center}
+.wrap{width:100%;max-width:880px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.box{border-radius:16px;padding:18px;min-height:118px;position:relative;overflow:hidden}
+.box b{display:block;font-weight:700;margin-bottom:6px}
+.box span{color:var(--dim);font-size:13px;line-height:1.5}
+.box .val{color:var(--muted);font-size:13px;line-height:1.55;white-space:pre-line}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--stroke-2);background:rgba(255,255,255,.05);color:#CFE2DE;padding:8px 13px;border-radius:999px;font-size:13px;transition:all .15s}
+.chip:hover{background:rgba(255,255,255,.1)}
+.chip.on{background:linear-gradient(180deg,#86DCCD,#55B3A5);color:#052A27;border-color:rgba(160,240,225,.6);font-weight:600}
+.composer{width:100%;max-width:880px;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px;border:1px solid rgba(108,195,181,.28)}
+.composer textarea{background:transparent;border:0;color:var(--text);font-size:15px;resize:none;outline:none}
+.composer .foot{display:flex;justify-content:space-between;align-items:center;gap:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:13px 16px;text-align:left}
+thead tr{background:rgba(255,255,255,.04)}
+tbody tr{border-top:1px solid var(--stroke)}
+td:first-child,th:first-child{color:var(--muted)}
+.slot{border:1px dashed rgba(255,255,255,.22);border-radius:12px;background:rgba(255,255,255,.03)}
+
+/* formulário */
+.form-wrap{display:flex;gap:28px;padding:28px 40px 48px;max-width:1260px;margin:0 auto}
+.steps{width:270px;flex:none;border-radius:22px;padding:20px 14px;display:flex;flex-direction:column;gap:4px;align-self:flex-start;position:sticky;top:100px}
+.step{background:transparent;border:1px solid transparent;text-align:left;padding:10px 12px;border-radius:12px;font-size:14px;color:var(--muted);display:flex;align-items:center;gap:12px}
+.step:hover{background:rgba(255,255,255,.05)}
+.step.on{background:rgba(255,255,255,.07);border-color:var(--stroke-2);color:var(--text);font-weight:600}
+.step .n{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none;border:1px solid rgba(255,255,255,.22);color:var(--muted)}
+.step.on .n,.step.done .n{background:linear-gradient(180deg,#86DCCD,#55B3A5);color:#052A27;border-color:transparent;box-shadow:0 0 16px rgba(108,195,181,.45)}
+.progress{height:4px;border-radius:4px;background:rgba(255,255,255,.08);margin:4px 8px 14px;overflow:hidden}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,#3E9C90,#86DCCD);border-radius:4px;transition:width .3s}
+.form{flex:1;min-width:0;border-radius:22px;padding:32px;display:flex;flex-direction:column;gap:24px}
+.form h1{margin:0;font-size:26px;font-weight:700}
+.form .sub{margin:6px 0 0;color:var(--muted)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.fields .full{grid-column:span 2}
+.lb{display:flex;flex-direction:column;gap:8px;font-size:13px;font-weight:600;color:#CFE2DE}
+.f{background:rgba(0,0,0,.25);border:1px solid var(--stroke-2);border-radius:12px;padding:12px 14px;color:var(--text);font-size:14px;font-weight:400;resize:vertical;transition:border-color .15s,box-shadow .15s}
+.f:focus{outline:none;border-color:rgba(108,195,181,.7);box-shadow:0 0 0 4px rgba(108,195,181,.12)}
+::placeholder{color:#76918E}
+.drop{border:1px dashed rgba(108,195,181,.45);border-radius:16px;padding:28px;display:flex;flex-direction:column;align-items:center;gap:8px;background:rgba(108,195,181,.05);font-weight:400;cursor:pointer;transition:background .2s}
+.drop:hover{background:rgba(108,195,181,.1)}
+.err{background:rgba(240,130,130,.1);border:1px solid rgba(240,130,130,.35);color:#F4B0B0;border-radius:12px;padding:12px 14px}
+.form-foot{display:flex;justify-content:space-between;gap:12px;padding-top:18px;border-top:1px solid var(--stroke)}
+
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:20;padding:12px 18px;border-radius:14px;font-weight:600;display:flex;gap:10px;align-items:center;animation:in .3s ease}
+@keyframes in{from{opacity:0;transform:translate(-50%,10px)}}
+.fade{animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+.sr{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div>
+  <div class="grain"></div>
+  <div class="dots"><i style="top:12%;left:18%"></i><i style="top:22%;left:72%"></i><i style="top:64%;left:8%"></i><i style="top:78%;left:58%"></i><i style="top:40%;left:91%"></i><i style="top:88%;left:30%"></i></div>
+</div>
+<div id="app"></div>
+
+<script>
+const LOGO = 'assets/brid2-logo.png';
+const I = {
+  plus:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  user:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg>',
+  swot:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>',
+  conc:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  publico:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>',
+  pautas:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  design:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5"/></svg>',
+  back:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
+  check:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+  clip:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.3 3.3 0 0 1 4.7 4.7L10 17.4a1.7 1.7 0 0 1-2.4-2.4L15.5 7"/></svg>',
+  up:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V4m0 0-5 5m5-5 5 5M4 20h16"/></svg>',
+  search:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'
+};
+
+const TOOLS = {
+  swot:{t:'Análise SWOT',d:'A Brid2 monta a matriz SWOT com base no cadastro e no briefing do cliente.',c:['Usar cadastro completo','Focar no digital','Comparar com concorrente'],cls:'t-teal',card:'Forças, fraquezas, oportunidades e ameaças a partir do briefing.'},
+  conc:{t:'Análise de concorrentes',d:'Escolha um concorrente do cadastro ou cole outro link do Instagram.',c:['Adicionar outro concorrente','Analisar últimos 30 posts','Gerar insights'],cls:'t-blue',card:'Cole o Instagram do concorrente e veja o comparativo.'},
+  publico:{t:'Público-alvo para anúncios',d:'Personas e segmentações montadas a partir do público informado no cadastro.',c:['Criar 3 personas','Público frio','Remarketing'],cls:'t-indigo',card:'Personas e segmentação prontas para Meta Ads.'},
+  pautas:{t:'Pautas de social media',d:'Um mês de pautas a partir dos serviços, datas fortes e objetivo do cliente.',c:['Mês inteiro','3 posts por semana','Incluir datas comemorativas'],cls:'t-green',card:'Ideias de posts organizadas por pilar e data.'},
+  design:{t:'Construtor de design',d:'Peças geradas com as cores, fontes e tom de voz do cadastro.',c:['Post de feed','Stories','Carrossel'],cls:'t-amber',card:'Peças de feed, stories e carrossel no padrão do cliente.'}
+};
+
+const EMPTY = {nome:'',segmento:'',cidade:'',instagram:'',site:'',contato:'',servicos:'',diferencial:'',ticket:'',sazonal:'',publico:'',idade:'',regiao:'',dores:'',tom:'',cores:'',fontes:'',evitar:'',concorrentes:'',objetivo:'',verba:'',redes:'',obs:''};
+const STEPS = [
+  ['Dados da conta','Informações básicas para identificar o cliente.'],
+  ['Negócio','O que o cliente vende e o que o diferencia.'],
+  ['Público','Para quem a comunicação e os anúncios vão falar.'],
+  ['Marca e concorrência','Identidade visual, tom de voz e quem disputa atenção com o cliente.'],
+  ['Objetivos e briefing','Metas da conta e o briefing original.']
+];
+const TONS = ['Próximo e leve','Técnico','Divertido','Premium','Inspirador'];
+const OBJS = ['Vender mais','Gerar leads','Reconhecimento de marca','Engajamento'];
+
+function load(){ try{ return JSON.parse(localStorage.getItem('brid2.clients')||'[]'); }catch(e){ return []; } }
+function persist(){ try{ localStorage.setItem('brid2.clients', JSON.stringify(S.clients)); localStorage.setItem('brid2.active', String(S.active)); }catch(e){} }
+const S = { clients:load(), active:-1, step:0, form:{...EMPTY}, editing:-1, err:false, comp:'', link:'', toast:'' };
+try{ const a = parseInt(localStorage.getItem('brid2.active'),10); if(!isNaN(a) && S.clients[a]) S.active = a; }catch(e){}
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dash = v => (v && String(v).trim()) ? esc(v) : '—';
+const ini = n => (n||'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('') || '?';
+const cur = () => S.clients[S.active];
+
+function route(){ const h = location.hash.replace(/^#\/?/,''); const [a,b] = h.split('/'); return {page:a||'home', tool:b}; }
+function go(h){ if(location.hash === '#/'+h) render(); else location.hash = '/'+h; }
+
+/* ---------- telas ---------- */
+function topbar(active){
+  return `<div class="top"><div class="bar glass">
+    <div style="display:flex;align-items:center;gap:34px">
+      <button class="btn-ghost" style="border:0;background:none;padding:0" data-go="" aria-label="Início"><img class="logo-sm" src="${LOGO}" alt="Brid2"></button>
+      <nav class="nav">
+        <button class="${active==='home'?'on':''}" data-go="">Início</button>
+        <button data-go="ferramenta/swot">Ferramentas</button>
+        <button>Projetos</button><button>Biblioteca</button>
+      </nav>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <button class="btn" aria-label="Buscar" style="padding:10px">${I.search}</button>
+      <button class="btn" data-act="new">${I.plus}Cadastrar cliente</button>
+      <div class="avatar">SM</div>
+    </div>
+  </div></div>`;
+}
+
+function home(){
+  const tile = k => `<button class="tile ${TOOLS[k].cls}" data-go="ferramenta/${k}"><div class="ic">${I[k]}</div><div><h3>${TOOLS[k].t}</h3><p>${TOOLS[k].card}</p></div></button>`;
+  const soon = (t,d) => `<div class="tile soon"><span class="tag">Em breve</span><div><h3 style="color:var(--muted)">${t}</h3><p>${d}</p></div></div>`;
+  const clients = S.clients.map((c,i)=>`<button class="client-tile glass" data-act="open" data-i="${i}"><div class="ini">${esc(ini(c.nome))}</div><div><div style="font-size:16px;font-weight:700">${esc(c.nome)}</div><div style="color:var(--muted);margin-top:4px;font-size:13px">${esc(c.segmento||'Sem segmento')}</div></div></button>`).join('');
+  return `${topbar('home')}
+  <section class="hero fade">
+    <img src="${LOGO}" alt="Brid2 — You need it, we bridge it.">
+    <p>A central de ferramentas da agência. Cadastre o cliente uma vez e todas as ferramentas trabalham com os dados dele.</p>
+    <div class="ctas">
+      <button class="btn btn-primary btn-lg" data-act="new">${I.user}Cadastrar cliente</button>
+      <button class="btn btn-lg" data-go="ferramenta/swot">Abrir ferramentas</button>
+    </div>
+  </section>
+  <section class="sec fade"><h2>Seus clientes <small>${S.clients.length ? S.clients.length+' cadastrado'+(S.clients.length>1?'s':'') : 'nenhum ainda'}</small></h2>
+    <div class="row"><button class="client-new" data-act="new">${I.plus}Cadastrar cliente</button>${clients}</div></section>
+  <section class="sec fade"><h2>Estratégia</h2><div class="row">${tile('swot')}${tile('conc')}${tile('publico')}</div></section>
+  <section class="sec fade" style="padding-bottom:64px"><h2>Criação e conteúdo</h2><div class="row">${tile('pautas')}${tile('design')}${soon('Copy para anúncios','Variações de texto por objetivo de campanha.')}${soon('Relatório mensal','Resultados do mês prontos para enviar ao cliente.')}</div></section>`;
+}
+
+function field(k,label,ph,opt={}){
+  const v = esc(S.form[k]);
+  const ctl = opt.area ? `<textarea class="f" rows="${opt.rows||3}" data-f="${k}" placeholder="${esc(ph)}">${v}</textarea>` : `<input class="f" data-f="${k}" value="${v}" placeholder="${esc(ph)}">`;
+  return `<label class="lb ${opt.full?'full':''}">${label}${ctl}</label>`;
+}
+function picks(key,arr){ return `<div class="chips">${arr.map(l=>`<button class="chip ${S.form[key]===l?'on':''}" data-pick="${key}" data-v="${esc(l)}">${esc(l)}</button>`).join('')}</div>`; }
+
+function form(){
+  const st = S.step;
+  const body = [
+    `<div class="fields">${field('nome','Nome da empresa / marca *','Como o cliente é conhecido')}${field('segmento','Segmento','Ex.: confeitaria, logística, proteção veicular')}${field('cidade','Cidade / região','Onde o negócio atua')}${field('instagram','Instagram','instagram.com/…')}${field('site','Site','www.…')}${field('contato','Responsável e contato','Nome e WhatsApp de quem aprova')}</div>`,
+    `<div class="fields">${field('servicos','Produtos ou serviços principais','O que o cliente vende, do mais importante ao menos',{area:1,full:1})}${field('diferencial','Diferencial — por que escolher essa marca?','O que ela faz melhor que os concorrentes',{area:1,full:1})}${field('ticket','Ticket médio','R$')}${field('sazonal','Épocas fortes / sazonalidade','Ex.: Páscoa, Black Friday, férias')}</div>`,
+    `<div class="fields">${field('publico','Quem é o cliente ideal?','Perfil, rotina, momento de vida',{area:1,full:1})}${field('idade','Faixa etária','Ex.: 25 a 40 anos')}${field('regiao','Região de anúncios','Cidades, raio, estados')}${field('dores','Principais dores e desejos','O que preocupa esse público e o que ele quer resolver',{area:1,full:1})}</div>`,
+    `<div style="display:flex;flex-direction:column;gap:18px"><div class="lb">Tom de voz${picks('tom',TONS)}</div><div class="fields">${field('cores','Cores da marca','Hex ou nomes das cores')}${field('fontes','Fontes','Ex.: Inter, Poppins')}${field('evitar','O que evitar na comunicação','Palavras, temas ou estilos que o cliente não quer',{full:1})}${field('concorrentes','Instagram dos concorrentes (um por linha)','instagram.com/concorrente1\ninstagram.com/concorrente2',{area:1,full:1})}</div></div>`,
+    `<div style="display:flex;flex-direction:column;gap:18px"><div class="lb">Objetivo principal com as redes${picks('objetivo',OBJS)}</div><div class="fields">${field('verba','Verba mensal de anúncios','R$')}${field('redes','Redes ativas','Instagram, TikTok, LinkedIn…')}</div>
+      <div class="lb">Briefing do cliente<label class="drop"><span style="color:var(--teal)">${I.up}</span><span>Arraste o briefing aqui ou <b style="color:var(--teal)">escolha um arquivo</b></span><span id="bf" style="color:var(--dim);font-size:12px">${S.form.briefing?esc(S.form.briefing):'PDF, DOCX ou imagem'}</span><input type="file" class="sr" data-file></label></div>
+      ${field('obs','Observações livres','Qualquer informação que não coube acima',{area:1,rows:2})}</div>`
+  ][st];
+  const steps = STEPS.map((x,i)=>`<button class="step ${i===st?'on':''} ${i<st?'done':''}" data-step="${i}"><span class="n">${i<st?'✓':i+1}</span>${x[0]}</button>`).join('');
+  return `${topbar('form')}
+  <div class="form-wrap fade">
+    <aside class="steps glass">
+      <div style="font-size:12px;color:var(--dim);font-weight:600;padding:0 8px">${S.editing>=0?'Editando cadastro':'Novo cliente'} · etapa ${st+1} de 5</div>
+      <div class="progress"><i style="width:${(st+1)*20}%"></i></div>
+      ${steps}
+      <div class="glass-soft" style="margin-top:18px;border-radius:14px;padding:14px;color:var(--muted);font-size:12.5px;line-height:1.55">Tudo o que você preencher aqui fica no perfil do cliente e é usado por todas as ferramentas.</div>
+    </aside>
+    <main class="form glass">
+      <div><h1>${STEPS[st][0]}</h1><p class="sub">${STEPS[st][1]}</p></div>
+      ${body}
+      ${S.err?'<div class="err">Preencha o nome da empresa (etapa 1) para salvar o cliente.</div>':''}
+      <div class="form-foot">
+        <button class="btn" data-act="prev">${st===0?'Cancelar':'Voltar'}</button>
+        ${st<4?`<button class="btn btn-primary" data-act="next">Próxima etapa</button>`:`<button class="btn btn-primary" data-act="save">${I.check}Salvar cliente</button>`}
+      </div>
+    </main>
+  </div>`;
+}
+
+function toolView(k){
+  const T = TOOLS[k] || TOOLS.swot; const c = cur(); const v = f => dash(c ? c[f] : '');
+  const navItem = key => `<button class="item ${key===k?'on':''}" data-go="ferramenta/${key}">${I[key].replace('width="22" height="22"','width="17" height="17"')}${TOOLS[key].t}</button>`;
+  const cl = S.clients.map((x,i)=>`<button class="item ${i===S.active?'on':''}" data-act="pick" data-i="${i}"><span class="ini sm">${esc(ini(x.nome))}</span>${esc(x.nome)}</button>`).join('');
+  let area = '';
+  if(k==='swot') area = `<div class="grid2">
+    <div class="box glass-soft" style="background:linear-gradient(150deg,rgba(108,195,181,.16),rgba(255,255,255,.02))"><b style="color:#86DCCD">Forças</b><span>Pontos internos positivos do cliente</span></div>
+    <div class="box glass-soft" style="background:linear-gradient(150deg,rgba(240,150,150,.13),rgba(255,255,255,.02))"><b style="color:#F4B0B0">Fraquezas</b><span>Pontos internos a melhorar</span></div>
+    <div class="box glass-soft" style="background:linear-gradient(150deg,rgba(124,196,224,.14),rgba(255,255,255,.02))"><b style="color:#9AD3EA">Oportunidades</b><span>Fatores externos a aproveitar</span></div>
+    <div class="box glass-soft" style="background:linear-gradient(150deg,rgba(240,180,138,.14),rgba(255,255,255,.02))"><b style="color:#F3C29E">Ameaças</b><span>Fatores externos de risco</span></div></div>`;
+  if(k==='conc'){
+    const list = (c&&c.concorrentes?c.concorrentes.split(/\n|,/).map(x=>x.trim()).filter(Boolean):[]).map(u=>{const m=u.match(/instagram\.com\/([^\/?#\s]+)/i);return {h:m?'@'+m[1]:(u[0]==='@'?u:'@'+u),u};});
+    area = `<div style="display:flex;flex-direction:column;gap:14px">
+      ${list.length?`<div class="chips" style="align-items:center"><span style="color:var(--muted);font-size:13px;margin-right:4px">Concorrentes do cadastro:</span>${list.map(x=>`<button class="chip ${S.comp===x.h?'on':''}" data-comp="${esc(x.h)}" data-u="${esc(x.u)}">${esc(x.h)}</button>`).join('')}</div>`:''}
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><label for="ig" class="sr">Link do Instagram do concorrente</label><input id="ig" class="f" style="flex:1 1 320px" value="${esc(S.link)}" placeholder="Cole o link do Instagram do concorrente — instagram.com/…"><button class="btn btn-primary" data-act="compare">Comparar</button></div>
+      <div class="glass-soft" style="border-radius:16px;overflow:auto"><table><thead><tr><th>Métrica</th><th style="color:var(--text)">${c?esc(c.nome):'Seu cliente'}</th><th style="color:var(--teal)">${S.comp?esc(S.comp):'Concorrente'}</th></tr></thead><tbody>
+      <tr><td>Seguidores</td><td>—</td><td>—</td></tr><tr><td>Frequência de posts</td><td>—</td><td>—</td></tr><tr><td>Engajamento médio</td><td>—</td><td>—</td></tr><tr><td>Formatos mais usados</td><td>—</td><td>—</td></tr><tr><td>Tom de voz</td><td>${v('tom')}</td><td>—</td></tr></tbody></table></div></div>`;
+  }
+  if(k==='publico') area = `<div class="grid3">
+    <div class="box glass-soft"><b>Perfil demográfico</b><div class="val">Idade: ${v('idade')}\nRegião: ${v('regiao')}</div></div>
+    <div class="box glass-soft"><b>Cliente ideal</b><div class="val">${v('publico')}</div></div>
+    <div class="box glass-soft"><b>Dores e desejos</b><div class="val">${v('dores')}</div></div></div>`;
+  if(k==='pautas') area = `<div style="display:flex;flex-direction:column;gap:12px"><div style="color:var(--muted);font-size:13px">Base: ${v('servicos')} · Datas fortes: ${v('sazonal')} · Objetivo: ${v('objetivo')}</div><div class="grid4">${[1,2,3,4].map(n=>`<div class="box glass-soft" style="background:linear-gradient(160deg,rgba(143,217,176,.13),rgba(255,255,255,.02))"><b style="color:#A6E3C1;font-size:12px">Semana ${n}</b><span>Tema · formato · pilar</span></div>`).join('')}</div></div>`;
+  if(k==='design') area = `<div style="display:flex;flex-direction:column;gap:16px;align-items:center"><div style="color:var(--muted);font-size:13px">Padrão do cliente — cores: ${v('cores')} · fontes: ${v('fontes')} · tom: ${v('tom')}</div>
+    <div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap;align-items:flex-end">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:8px"><div class="slot" style="width:160px;height:200px"></div><span style="color:var(--muted);font-size:13px">Feed 4:5</span></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:8px"><div class="slot" style="width:126px;height:224px"></div><span style="color:var(--muted);font-size:13px">Stories 9:16</span></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:8px"><div style="display:flex;gap:6px"><div class="slot" style="width:120px;height:150px"></div><div class="slot" style="width:120px;height:150px"></div></div><span style="color:var(--muted);font-size:13px">Carrossel</span></div></div></div>`;
+  return `<div class="ws fade">
+    <aside class="side glass">
+      <button style="background:none;border:0;padding:0 8px;text-align:left" data-go="" aria-label="Início"><img class="logo-sm" src="${LOGO}" alt="Brid2"></button>
+      <div><div class="label">Clientes</div>${cl}<button class="btn" style="width:100%;margin-top:6px;justify-content:flex-start" data-act="new">${I.plus}Cadastrar cliente</button></div>
+      <div><div class="label">Ferramentas</div>${Object.keys(TOOLS).map(navItem).join('')}</div>
+      <button class="item" style="margin-top:auto" data-go="">${I.back}Voltar ao início</button>
+    </aside>
+    <main class="main glass">
+      <div class="main-top"><span class="glass-soft pill" style="padding:8px 14px;font-weight:600;font-size:13px">${T.t}</span><div style="display:flex;gap:8px"><button class="btn" style="font-size:13px;padding:8px 12px">Configurações</button><button class="btn" style="font-size:13px;padding:8px 12px">Exportar</button></div></div>
+      ${c?`<div class="ctx ok"><span style="color:var(--teal)">${I.check}</span><b>Contexto carregado: ${esc(c.nome)}</b><span style="color:var(--muted)">Segmento: ${v('segmento')} · Tom: ${v('tom')} · Objetivo: ${v('objetivo')}</span><button class="btn-ghost" style="margin-left:auto;border:0;background:none;color:var(--teal);font-weight:600;font-size:13px" data-act="edit">Editar cadastro</button></div>`
+        :`<div class="ctx warn">Nenhum cliente selecionado — as ferramentas funcionam melhor com o cadastro completo do cliente.<button class="btn btn-primary" style="margin-left:auto;padding:8px 12px;font-size:13px" data-act="new">Cadastrar cliente</button></div>`}
+      <div class="stage">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center"><div class="orb"></div><h1>${T.t}</h1><p class="desc">${T.d}</p></div>
+        <div class="wrap">${area}</div>
+        <div class="wrap chips">${T.c.map(x=>`<button class="chip">${x}</button>`).join('')}</div>
+        <div class="composer glass">
+          <label for="brief" class="sr">Pedido para a ferramenta</label>
+          <textarea id="brief" rows="2" placeholder="Descreva o que você precisa — os dados do cliente já estão carregados…"></textarea>
+          <div class="foot"><div style="display:flex;gap:6px"><button class="btn-ghost btn" style="font-size:13px;padding:6px 10px">${I.clip}Anexar arquivo</button><button class="btn-ghost btn" style="font-size:13px;padding:6px 10px">Opções</button></div><button class="btn btn-primary" data-act="gen">Gerar</button></div>
+        </div>
+      </div>
+    </main>
+  </div>`;
+}
+
+function render(){
+  const r = route(); let html;
+  if(r.page==='cadastro') html = form();
+  else if(r.page==='ferramenta') html = toolView(TOOLS[r.tool]?r.tool:'swot');
+  else html = home();
+  if(S.toast) html += `<div class="toast glass"><span style="color:var(--teal)">${I.check}</span>${esc(S.toast)}</div>`;
+  document.getElementById('app').innerHTML = html;
+}
+
+/* ---------- eventos ---------- */
+let toastT;
+function toast(t){ S.toast=t; clearTimeout(toastT); toastT=setTimeout(()=>{S.toast='';render();},2600); }
+document.addEventListener('input', e => {
+  const k = e.target.dataset.f; if(k){ S.form[k]=e.target.value; if(S.err && k==='nome'){S.err=false;} }
+  if(e.target.id==='ig') S.link = e.target.value;
+});
+document.addEventListener('change', e => {
+  if(e.target.hasAttribute('data-file') && e.target.files[0]){ S.form.briefing = e.target.files[0].name; const el=document.getElementById('bf'); if(el) el.textContent = 'Anexado: '+S.form.briefing; }
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-go],[data-act],[data-step],[data-pick],[data-comp]'); if(!b) return;
+  if(b.dataset.go !== undefined){ go(b.dataset.go); window.scrollTo(0,0); return; }
+  if(b.dataset.step !== undefined){ S.step=+b.dataset.step; render(); return; }
+  if(b.dataset.pick){ S.form[b.dataset.pick]=b.dataset.v; render(); return; }
+  if(b.dataset.comp){ S.comp=b.dataset.comp; S.link=b.dataset.u; render(); return; }
+  const a = b.dataset.act;
+  if(a==='new'){ S.form={...EMPTY}; S.editing=-1; S.step=0; S.err=false; go('cadastro'); window.scrollTo(0,0); }
+  if(a==='edit'){ S.form={...EMPTY,...cur()}; S.editing=S.active; S.step=0; S.err=false; go('cadastro'); window.scrollTo(0,0); }
+  if(a==='next'){ S.step=Math.min(4,S.step+1); render(); window.scrollTo(0,0); }
+  if(a==='prev'){ if(S.step===0) go(''); else { S.step--; render(); } }
+  if(a==='save'){
+    if(!S.form.nome.trim()){ S.err=true; render(); return; }
+    if(S.editing>=0) S.clients[S.editing]={...S.form}; else { S.clients.push({...S.form}); S.editing=S.clients.length-1; }
+    S.active=S.editing; S.comp=''; S.link=''; persist(); toast('Cliente salvo: '+S.form.nome); go('ferramenta/swot'); window.scrollTo(0,0);
+  }
+  if(a==='open'){ S.active=+b.dataset.i; S.comp=''; S.link=''; persist(); go('ferramenta/swot'); }
+  if(a==='pick'){ S.active=+b.dataset.i; S.comp=''; S.link=''; persist(); render(); }
+  if(a==='compare'){ const m=(S.link||'').match(/instagram\.com\/([^\/?#\s]+)/i); S.comp = m?'@'+m[1]:S.link.trim(); render(); }
+  if(a==='gen'){ toast('Protótipo: a geração será conectada à IA na próxima fase'); render(); }
+});
+window.addEventListener('hashchange', render);
+render();
+</script>
+</body>
+</html>
